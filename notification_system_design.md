@@ -179,3 +179,209 @@ Log("frontend", "info", "component", "Notification panel opened");
 
 All application events, errors and important actions will be logged through the centralized logging service.
 
+# Stage 2
+
+## Database Choice
+
+I recommend PostgreSQL as the primary database for the notification system. Notifications contain structured relationships between users and notifications, making a relational database a suitable choice. PostgreSQL provides ACID compliance, strong indexing support, reliability, and scalability.
+
+### Why PostgreSQL?
+
+* Structured relational data model
+* Strong query performance
+* Efficient indexing capabilities
+* Transaction support
+* Easy horizontal scaling through replicas
+* Mature and widely adopted technology
+
+## Database Schema
+
+### Users Table
+
+| Column     | Type         | Constraints      |
+| ---------- | ------------ | ---------------- |
+| user_id    | UUID         | Primary Key      |
+| name       | VARCHAR(100) | NOT NULL         |
+| email      | VARCHAR(255) | UNIQUE, NOT NULL |
+| created_at | TIMESTAMP    | NOT NULL         |
+
+### Notifications Table
+
+| Column            | Type         | Constraints   |
+| ----------------- | ------------ | ------------- |
+| notification_id   | UUID         | Primary Key   |
+| user_id           | UUID         | Foreign Key   |
+| title             | VARCHAR(255) | NOT NULL      |
+| message           | TEXT         | NOT NULL      |
+| notification_type | VARCHAR(50)  | NOT NULL      |
+| is_read           | BOOLEAN      | DEFAULT FALSE |
+| created_at        | TIMESTAMP    | NOT NULL      |
+
+## Sample SQL Queries
+
+### Create Notification
+
+```sql
+INSERT INTO notifications (
+notification_id,
+user_id,
+title,
+message,
+notification_type,
+is_read,
+created_at
+)
+VALUES (
+gen_random_uuid(),
+'123e4567-e89b-12d3-a456-426614174000',
+'Placement Opportunity',
+'CSX Corporation is hiring',
+'Placement',
+FALSE,
+NOW()
+);
+```
+
+### Get User Notifications
+
+```sql
+SELECT *
+FROM notifications
+WHERE user_id = '123e4567-e89b-12d3-a456-426614174000'
+ORDER BY created_at DESC;
+```
+
+### Mark Notification As Read
+
+```sql
+UPDATE notifications
+SET is_read = TRUE
+WHERE notification_id = 'notification-id';
+```
+
+### Mark All Notifications As Read
+
+```sql
+UPDATE notifications
+SET is_read = TRUE
+WHERE user_id = '123e4567-e89b-12d3-a456-426614174000';
+```
+
+### Delete Notification
+
+```sql
+DELETE FROM notifications
+WHERE notification_id = 'notification-id';
+```
+
+## Challenges at Scale
+
+As notification volume increases, the following problems may occur:
+
+1. Slow query execution
+2. Increased storage requirements
+3. Higher database load
+4. Longer response times
+5. Full table scans
+
+## Scaling Strategy
+
+### Indexing
+
+```sql
+CREATE INDEX idx_notifications_user_read_created
+ON notifications(user_id, is_read, created_at DESC);
+```
+
+### Read Replicas
+
+Use read replicas to handle notification fetch requests separately from write operations.
+
+### Partitioning
+
+Partition notifications by creation date to reduce scan size and improve query performance.
+
+### Caching
+
+Store frequently accessed notifications and unread counts in Redis.
+
+### Archival Strategy
+
+Move old notifications to archive storage after a retention period to keep the active table small and performant.
+
+
+# Stage 3
+
+## Analysis of Existing Query
+
+Given Query:
+
+```sql
+SELECT *
+FROM notifications
+WHERE studentID = 1042
+AND isRead = false
+ORDER BY createdAt ASC;
+```
+
+### Is the Query Accurate?
+
+Yes. The query correctly retrieves unread notifications for a specific student and sorts them by creation time.
+
+### Why is the Query Slow?
+
+With 5,000,000 notifications, the database may perform a large scan if proper indexes are not available.
+
+Potential reasons:
+
+- Missing indexes on studentID and isRead
+- Sorting operation on createdAt
+- Large table size
+- High concurrent access
+
+### Recommended Index
+
+```sql
+CREATE INDEX idx_notifications_student_read_created
+ON notifications(studentID, isRead, createdAt);
+```
+
+This composite index helps the database quickly locate unread notifications for a student and return them in sorted order.
+
+### Computational Cost
+
+Without Index:
+- Time Complexity: O(N)
+
+With Composite Index:
+- Time Complexity: O(log N)
+
+## Should We Add Indexes on Every Column?
+
+No.
+
+Adding indexes on every column is not a good practice because:
+
+- Increased storage consumption
+- Slower INSERT operations
+- Slower UPDATE operations
+- Additional maintenance overhead
+
+Indexes should only be created on frequently filtered, joined, or sorted columns.
+
+## Query to Find Students Who Received Placement Notifications in Last 7 Days
+
+```sql
+SELECT DISTINCT studentID
+FROM notifications
+WHERE notificationType = 'Placement'
+AND createdAt >= NOW() - INTERVAL '7 DAYS';
+```
+
+## Additional Optimization Strategies
+
+- Pagination for notification retrieval
+- Redis caching for unread counts
+- Table partitioning by date
+- Read replicas for heavy read traffic
+- Archiving old notifications
