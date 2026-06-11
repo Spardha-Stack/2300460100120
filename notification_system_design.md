@@ -385,3 +385,104 @@ AND createdAt >= NOW() - INTERVAL '7 DAYS';
 - Table partitioning by date
 - Read replicas for heavy read traffic
 - Archiving old notifications
+
+# Stage 4
+
+## Handling Database Overload
+
+If the notification system receives millions of requests per day, the database can become a bottleneck. A scalable architecture is required to maintain performance and availability.
+
+### Problems
+
+* High database load
+* Slow response times
+* Increased latency
+* Resource exhaustion
+* Reduced user experience
+
+### Solution 1: Redis Caching
+
+Store frequently accessed data such as unread notification counts and recent notifications in Redis.
+
+Benefits:
+
+* Faster response times
+* Reduced database queries
+* Lower server load
+
+### Solution 2: Pagination
+
+Instead of loading all notifications at once, return notifications in pages.
+
+Example:
+
+```http
+GET /api/notifications?page=1&limit=20
+```
+
+Benefits:
+
+* Reduced memory usage
+* Faster API responses
+* Better scalability
+
+### Solution 3: Read Replicas
+
+Use read replicas to handle notification retrieval requests.
+
+Benefits:
+
+* Separates read and write workloads
+* Improves scalability
+* Reduces load on primary database
+
+### Solution 4: Database Partitioning
+
+Partition notifications by creation date.
+
+Example:
+
+* Notifications_2025
+* Notifications_2026
+
+Benefits:
+
+* Faster queries
+* Smaller index sizes
+* Improved maintenance
+
+### Solution 5: Background Processing
+
+Move heavy tasks to background workers.
+
+Examples:
+
+* Bulk notification delivery
+* Email notifications
+* Push notification generation
+
+Benefits:
+
+* Better responsiveness
+* Improved reliability
+* Efficient resource usage
+
+## Recommended Architecture
+
+Client Application
+
+↓
+
+API Server
+
+↓
+
+Redis Cache
+
+↓
+
+PostgreSQL Database
+
+↓
+
+Background Workers
