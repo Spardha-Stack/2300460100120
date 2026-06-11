@@ -570,3 +570,36 @@ Track notification delivery metrics such as:
 ### Final Recommendation
 
 A queue-based architecture combined with background workers, caching, and database optimization provides the most scalable solution for handling large-scale notification delivery systems.
+
+# Stage 6
+
+## Priority Notification Ranking
+
+Notifications are ranked using two factors:
+
+1. Notification Type Priority
+   - Placement = 3
+   - Result = 2
+   - Event = 1
+
+2. Recency
+   - More recent notifications receive higher priority within the same category.
+
+### Approach
+
+The notifications are sorted based on type priority and timestamp. After sorting, the top 10 notifications are returned to the user.
+
+### Time Complexity
+
+- Sorting: O(n log n)
+- Retrieving Top 10: O(10)
+
+### Implementation
+
+A JavaScript implementation was created in:
+
+```text
+notification_app_be/priority_notifications.js
+```
+
+The implementation successfully ranks notifications and returns the highest-priority notifications.
