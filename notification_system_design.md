@@ -486,3 +486,87 @@ PostgreSQL Database
 ↓
 
 Background Workers
+
+# Stage 5
+
+## Improving Bulk Notification Delivery
+
+The current implementation sends notifications sequentially to all users. This approach becomes inefficient when the user base grows significantly.
+
+### Problems with the Current Approach
+
+* High execution time
+* Poor scalability
+* Increased database load
+* Single point of failure
+* Delayed notification delivery
+
+### Proposed Solution
+
+Use an asynchronous event-driven architecture with a message queue.
+
+### Architecture
+
+Notification Service
+
+↓
+
+Message Queue (RabbitMQ / Kafka)
+
+↓
+
+Worker Services
+
+↓
+
+Users
+
+### Workflow
+
+1. Notification request is received.
+2. Notification is pushed to the message queue.
+3. Worker services consume messages from the queue.
+4. Notifications are delivered independently.
+5. Failed deliveries are retried automatically.
+
+### Advantages
+
+* Improved scalability
+* Faster response times
+* Better fault tolerance
+* Retry support
+* Independent processing
+
+## Additional Enhancements
+
+### Batch Processing
+
+Instead of sending notifications one by one, process them in batches.
+
+Benefits:
+
+* Reduced network overhead
+* Faster execution
+* Better resource utilization
+
+### Retry Mechanism
+
+Implement automatic retries for temporary failures.
+
+Benefits:
+
+* Improved reliability
+* Reduced notification loss
+
+### Monitoring
+
+Track notification delivery metrics such as:
+
+* Success rate
+* Failure rate
+* Processing time
+* Queue length
+
+### Final Recommendation
+
+A queue-based architecture combined with background workers, caching, and database optimization provides the most scalable solution for handling large-scale notification delivery systems.
